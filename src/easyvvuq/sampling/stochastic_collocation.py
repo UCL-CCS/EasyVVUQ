@@ -493,6 +493,8 @@ class SCSampler(BaseSamplingElement, sampler_name="sc_sampler"):
             self.look_ahead(multi_idx)
             # accept all admissible indices to build an isotropic grid
             multi_idx = np.append(multi_idx, self.admissible_idx, axis=0)
+        # reset the number of adaptations to zero
+        self.nadaptations = 0
 
         return multi_idx
 

@@ -183,7 +183,6 @@ class SCAnalysis(BaseAnalysisElement):
         elif isinstance(data_frame, pd.DataFrame) and data_frame.empty:
             raise RuntimeError(
                 "No data in data frame passed to analyse element")
-
         # the number of uncertain parameters
         self.N = self.sampler.N
         # tensor grid
