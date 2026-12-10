@@ -461,7 +461,7 @@ class SCSampler(BaseSamplingElement, sampler_name="sc_sampler"):
 
         dimensions = range(self.N)
         # make sure all required 1D quad rules are computed
-        self.compute_1D_points_weights(np.max(l_norm), self.N)
+        #self.compute_1D_points_weights(np.max(l_norm), self.N)
         H_L_N = []
         # loop over all multi indices i
         for l in l_norm:
