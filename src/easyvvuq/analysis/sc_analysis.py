@@ -888,7 +888,14 @@ class SCAnalysis(BaseAnalysisElement):
                 x_l = np.array(list(product(*x_1d)))
 
                 # all multi indices of the PCE expansion: k <= l
-                k_norm = list(product(*[np.arange(1, l[n] + 1) for n in range(self.N)]))
+                # k_norm = list(product(*[np.arange(1, l[n] + 1) for n in range(self.N)]))
+                # All polynomial k multi-indices associated with l (one-based)
+                k_norm = list(product(*[np.arange(1, x_1d[n].size + 1)
+                                        for n in range(self.N)]))
+
+                print(f'l = {l}')
+                print('k_norm')
+                print(k_norm)
 
                 if verbose:
                     logging.debug('Computing PCE coefficients %d / %d' % (count_l, l_norm.shape[0]))

@@ -260,12 +260,14 @@ class SCSampler(BaseSamplingElement, sampler_name="sc_sampler"):
 
     def set_max_quad_level(self, max_order):
         """
-        
+        Set the maximum quadrture order that can be attained, stored in
+        self.max_level. Can be used in dimension-adaptive sampling to avoid
+        excessive sampling of a single parameter.
 
         Parameters
         ----------
-        max_order : TYPE
-            DESCRIPTION.
+        max_order : integer
+            The max quadrture order.
 
         Returns
         -------
