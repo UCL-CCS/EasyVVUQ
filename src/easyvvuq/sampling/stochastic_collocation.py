@@ -265,6 +265,25 @@ class SCSampler(BaseSamplingElement, sampler_name="sc_sampler"):
                 # level 1 = order 0 etc
                 self.max_level[n] = order
 
+    def set_max_quad_level(self, max_order):
+        """
+        Set the maximum quadrture order that can be attained, stored in
+        self.max_level. Can be used in dimension-adaptive sampling to avoid
+        excessive sampling of a single parameter.
+
+        Parameters
+        ----------
+        max_order : integer
+            The max quadrture order.
+
+        Returns
+        -------
+        None.
+
+        """
+
+        self.max_level = np.ones(self.N) * max_order
+        
     def next_level_sparse_grid(self):
         """
         Adds the points of the next level for isotropic hierarchical sparse grids.
@@ -436,8 +455,25 @@ class SCSampler(BaseSamplingElement, sampler_name="sc_sampler"):
     """
 
     def generate_grid(self, l_norm):
+        """
+        Generate a sampling plan based on a set of specified
+        multi indices of quadrature orders.
+
+        Parameters
+        ----------
+        l_norm : array
+            An array of multi indices or quadrature orders.
+
+        Returns
+        -------
+        H_L_N :  array
+            The sampling plan.
+
+        """
 
         dimensions = range(self.N)
+        # make sure all required 1D quad rules are computed
+        #self.compute_1D_points_weights(np.max(l_norm), self.N)
         H_L_N = []
         # loop over all multi indices i
         for l in l_norm:
@@ -471,6 +507,8 @@ class SCSampler(BaseSamplingElement, sampler_name="sc_sampler"):
             self.look_ahead(multi_idx)
             # accept all admissible indices to build an isotropic grid
             multi_idx = np.append(multi_idx, self.admissible_idx, axis=0)
+        # reset the number of adaptations to zero
+        self.nadaptations = 0
 
         return multi_idx
 

@@ -183,7 +183,6 @@ class SCAnalysis(BaseAnalysisElement):
         elif isinstance(data_frame, pd.DataFrame) and data_frame.empty:
             raise RuntimeError(
                 "No data in data frame passed to analyse element")
-
         # the number of uncertain parameters
         self.N = self.sampler.N
         # tensor grid
@@ -398,6 +397,7 @@ class SCAnalysis(BaseAnalysisElement):
         for key in error.keys():
             # logging.debug("Surplus error when l = %s is %s" % (key, error[key]))
             logging.debug("Refinement error for l = %s is %s" % (key, error[key]))
+
         # find the admissble index with the largest error
         l_star = np.array(max(error, key=error.get)).reshape([1, self.N])
         # logging.debug('Selecting %s for refinement.' % l_star)
@@ -557,6 +557,89 @@ class SCAnalysis(BaseAnalysisElement):
         """
 
         return self.sc_expansion(self.samples[qoi], x=x)
+
+    def init_pce_surrogate(self, qoi):
+        """
+        Initialize the PCE surrogate.
+
+        Parameters
+        ----------
+        qoi : str
+            name of the qoi
+
+        Returns
+        -------
+        None
+        """
+    
+        self.pce_surrogates = {}
+
+        # Generalized PCE coefficients
+        gen_pce_coefs = self.generalized_pce_coefs(
+            self.l_norm, self.pce_coefs[qoi], self.comb_coef)
+    
+        # Polynomial multi-indices
+        K = np.array(list(gen_pce_coefs.keys()), dtype=int)
+    
+        # Store coefficients in an array
+        coefs = np.array(list(gen_pce_coefs.values()))
+    
+        # Maximum polynomial degree per input dimension
+        # Subtract 1 because the dictionary keys are one-based
+        max_degree = np.max(K, axis=0) - 1
+    
+        # Generate all required univariate orthonormal polynomials
+        phi = [
+            cp.expansion.stieltjes(
+                max_degree[n],
+                dist=self.sampler.params_distribution[n],
+                normed=True)
+            for n in range(self.N)
+        ]
+    
+        self.pce_surrogates[qoi] = {
+            'K': K - 1,
+            'coefs': coefs,
+            'phi': phi
+        }
+
+    def pce_surrogate(self, qoi, x):
+        """
+        Run the equivalent PCE surrogate model.
+
+        Parameters
+        ----------
+        qoi : str
+            name of the qoi
+        x : array
+            location at which to evaluate the surrogate
+
+        Returns
+        -------
+        the interpolated value of qoi at x (float, (N_qoi,))
+
+        """
+
+        if not hasattr(self, 'pce_surrogates'):
+            self.init_pce_surrogate(qoi)
+
+        pce = self.pce_surrogates[qoi]
+
+        K = pce['K']
+        coefs = pce['coefs']
+        phi = pce['phi']
+
+        # Evaluate all univariate basis polynomials once
+        phi_x = [phi[n](x[n]) for n in range(self.N)]
+
+        # Evaluate the multivariate basis functions
+        basis = np.ones(K.shape[0])
+
+        for n in range(self.N):
+            basis *= phi_x[n][K[:, n]]
+
+        # Weighted sum of the multivariate basis functions
+        return basis @ coefs
 
     def quadrature(self, qoi, samples=None):
         """Computes a (Smolyak) quadrature
@@ -889,8 +972,10 @@ class SCAnalysis(BaseAnalysisElement):
                 x_l = np.array(list(product(*x_1d)))
 
                 # all multi indices of the PCE expansion: k <= l
-                k_norm = list(product(*[np.arange(1, l[n] + 1) for n in range(self.N)]))
-
+                # k_norm = list(product(*[np.arange(1, l[n] + 1) for n in range(self.N)]))
+                # All polynomial k multi-indices associated with l (one-based)
+                k_norm = list(product(*[np.arange(1, x_1d[n].size + 1)
+                                        for n in range(self.N)]))
                 if verbose:
                     logging.debug('Computing PCE coefficients %d / %d' % (count_l, l_norm.shape[0]))
 
@@ -966,7 +1051,9 @@ class SCAnalysis(BaseAnalysisElement):
         """
         Computes the generalized PCE coefficients, defined as the linear combibation
         of PCE coefficients which make it possible to write the dimension-adaptive
-        PCE expansion in standard form. See DOI: 10.13140/RG.2.2.18085.58083/1
+        PCE expansion in standard form.
+
+        Source: https://www.researchgate.net/publication/359296270_Adaptive_sparse-grid_tutorial        
 
         Parameters
         ----------
@@ -983,28 +1070,27 @@ class SCAnalysis(BaseAnalysisElement):
             The generalized PCE coefficients, indexed per multi index.
 
         """
-        assert self.sparse, "Generalized PCE coeffcients are computed only for sparse grids"
+        # assert self.sparse, "Generalized PCE coefficients are computed only for sparse grids"
 
-        # the set of all forward neighbours of l: {k | k >= l}
-        F_l = {}
-        # the generalized PCE coefs, which turn the adaptive PCE into a standard PCE expansion
         gen_pce_coefs = {}
-        for l in l_norm:
-            # {indices of k | k >= l}
-            idx = np.where((l <= l_norm).all(axis=1))[0]
-            F_l[tuple(l)] = l_norm[idx]
 
-            # the generalized PCE coefs are comb_coef[k] * pce_coefs[k][l], summed over k
-            # for a fixed l
-            gen_pce_coefs[tuple(l)] = 0.0
-            for k in F_l[tuple(l)]:
-                gen_pce_coefs[tuple(l)] += comb_coef[tuple(k)] * pce_coefs[tuple(k)][tuple(l)]
+        for l in l_norm:
+            l = tuple(l)
+            c_l = comb_coef[l]
+
+            for k, eta_k in pce_coefs[l].items():
+
+                if k not in gen_pce_coefs:
+                    gen_pce_coefs[k] = 0.0
+
+                gen_pce_coefs[k] += c_l * eta_k
 
         return gen_pce_coefs
 
     def get_pce_stats(self, l_norm, pce_coefs, comb_coef):
-        """Compute the mean and the variance based on the generalized PCE coefficients
-        See DOI: 10.13140/RG.2.2.18085.58083/1
+        """
+        Compute the mean and the variance based on the generalized PCE coefficients
+        See https://www.researchgate.net/publication/359296270_Adaptive_sparse-grid_tutorial
 
         Parameters
         ----------
@@ -1029,10 +1115,12 @@ class SCAnalysis(BaseAnalysisElement):
         l1 = tuple(np.ones(self.N, dtype=int))
         mean = gen_pce_coefs[l1]
 
-        # the variance is the sum of the squared generalized PCE coefs, excluding the 1st coef
+        # the variance is the sum of the squared generalized PCE coefs, 
+        # excluding the 1st coef
         D = 0.0
-        for l in l_norm[1:]:
-            D += gen_pce_coefs[tuple(l)] ** 2
+        for k in gen_pce_coefs:
+            if k != l1:
+                D += gen_pce_coefs[k] ** 2
 
         if type(D) is float:
             D = np.array([D])
@@ -1105,7 +1193,7 @@ class SCAnalysis(BaseAnalysisElement):
 
             # compute the set of multi indices corresponding to varying ONLY
             # the inputs indexed by u
-            for l in self.l_norm:
+            for l in gen_pce_coefs.keys():
                 # assume l_i = 1 for all i in u' until found otherwise
                 all_ones = True
                 for i_up in u_prime:
