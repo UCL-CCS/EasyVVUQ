@@ -559,6 +559,18 @@ class SCAnalysis(BaseAnalysisElement):
         return self.sc_expansion(self.samples[qoi], x=x)
 
     def init_pce_surrogate(self, qoi):
+        """
+        Initialize the PCE surrogate.
+
+        Parameters
+        ----------
+        qoi : str
+            name of the qoi
+
+        Returns
+        -------
+        None
+        """
     
         self.pce_surrogates = {}
 
@@ -592,6 +604,21 @@ class SCAnalysis(BaseAnalysisElement):
         }
 
     def pce_surrogate(self, qoi, x):
+        """
+        Run the equivalent PCE surrogate model.
+
+        Parameters
+        ----------
+        qoi : str
+            name of the qoi
+        x : array
+            location at which to evaluate the surrogate
+
+        Returns
+        -------
+        the interpolated value of qoi at x (float, (N_qoi,))
+
+        """
 
         if not hasattr(self, 'pce_surrogates'):
             self.init_pce_surrogate(qoi)
