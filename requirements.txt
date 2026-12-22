@@ -17,7 +17,7 @@ binaryornot==0.6.0
 bleach==6.4.0
 blockdiag==3.0.0
 bokeh==3.9.0
-Brotli==1.2.0
+Brotli==1.2.1
 brotlicffi==1.2.0.1
 build==1.4.3
 cachetools==7.0.6
