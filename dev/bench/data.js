@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798085828670,
+  "lastUpdate": 1798085843821,
   "repoUrl": "https://github.com/UCL-CCS/EasyVVUQ",
   "entries": {
     "Benchmark": [
@@ -9342,6 +9342,72 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.0005516044804620329",
             "extra": "mean: 15.322205015869324 msec\nrounds: 63"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "djgroennl@gmail.com",
+            "name": "Derek Groen",
+            "username": "djgroen"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "83cc20a3eb6619b9a83bdfe026b0f18071bc4bd5",
+          "message": "Merge pull request #525 from UCL-CCS/dependabot/pip/oauthlib-4.0.1\n\nBump oauthlib from 4.0.0 to 4.0.1",
+          "timestamp": "2026-12-24T05:11:39+01:00",
+          "tree_id": "75656708b1710dd89227c3b9e8ef38016fb8429f",
+          "url": "https://github.com/UCL-CCS/EasyVVUQ/commit/83cc20a3eb6619b9a83bdfe026b0f18071bc4bd5"
+        },
+        "date": 1798085842559,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/test_db_benchmark.py::test_draw",
+            "value": 0.2352927443346589,
+            "unit": "iter/sec",
+            "range": "stddev: 0.09509367267105527",
+            "extra": "mean: 4.250024805600003 sec\nrounds: 5"
+          },
+          {
+            "name": "tests/test_db_benchmark.py::test_store_results",
+            "value": 0.369682961088126,
+            "unit": "iter/sec",
+            "range": "stddev: 0.063103145713504",
+            "extra": "mean: 2.7050205317999967 sec\nrounds: 5"
+          },
+          {
+            "name": "tests/test_db_benchmark.py::test_get_collation_result",
+            "value": 174.86768443575673,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00010956191199016788",
+            "extra": "mean: 5.718609491666153 msec\nrounds: 120"
+          },
+          {
+            "name": "tests/test_db_benchmark.py::test_draw_add",
+            "value": 0.23246202357012005,
+            "unit": "iter/sec",
+            "range": "stddev: 0.16679741031679746",
+            "extra": "mean: 4.301777919 sec\nrounds: 5"
+          },
+          {
+            "name": "tests/test_db_benchmark.py::test_store_results_add",
+            "value": 0.3731322799176845,
+            "unit": "iter/sec",
+            "range": "stddev: 0.014080212530927456",
+            "extra": "mean: 2.6800147127999936 sec\nrounds: 5"
+          },
+          {
+            "name": "tests/test_db_benchmark.py::test_get_collation_result_add",
+            "value": 82.17996807066983,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0009403431931452934",
+            "extra": "mean: 12.168415533333624 msec\nrounds: 75"
           }
         ]
       }
