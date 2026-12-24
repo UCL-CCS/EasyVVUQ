@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798086609298,
+  "lastUpdate": 1798086702360,
   "repoUrl": "https://github.com/UCL-CCS/EasyVVUQ",
   "entries": {
     "Benchmark": [
@@ -9738,6 +9738,72 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00029148698096511066",
             "extra": "mean: 15.129054612908666 msec\nrounds: 62"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "djgroennl@gmail.com",
+            "name": "Derek Groen",
+            "username": "djgroen"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "bb6f4daf5f43eaad3b4f3ff66385dfcae06fdec0",
+          "message": "Merge pull request #496 from UCL-CCS/alert-autofix-293\n\nPotential fix for code scanning alert no. 293: Use of exit() or quit()",
+          "timestamp": "2026-12-24T05:27:19+01:00",
+          "tree_id": "e91a29409e1ca063f3c2193636ad9b707ae4b190",
+          "url": "https://github.com/UCL-CCS/EasyVVUQ/commit/bb6f4daf5f43eaad3b4f3ff66385dfcae06fdec0"
+        },
+        "date": 1798086700686,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/test_db_benchmark.py::test_draw",
+            "value": 0.20564262555969817,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0906227145846367",
+            "extra": "mean: 4.8628050594 sec\nrounds: 5"
+          },
+          {
+            "name": "tests/test_db_benchmark.py::test_store_results",
+            "value": 0.347591512376142,
+            "unit": "iter/sec",
+            "range": "stddev: 0.004419247204588244",
+            "extra": "mean: 2.8769402139999953 sec\nrounds: 5"
+          },
+          {
+            "name": "tests/test_db_benchmark.py::test_get_collation_result",
+            "value": 133.65245184624675,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00013555943789885953",
+            "extra": "mean: 7.482092443394873 msec\nrounds: 106"
+          },
+          {
+            "name": "tests/test_db_benchmark.py::test_draw_add",
+            "value": 0.20478528207902433,
+            "unit": "iter/sec",
+            "range": "stddev: 0.07623122949006932",
+            "extra": "mean: 4.8831634278000084 sec\nrounds: 5"
+          },
+          {
+            "name": "tests/test_db_benchmark.py::test_store_results_add",
+            "value": 0.3493686209443813,
+            "unit": "iter/sec",
+            "range": "stddev: 0.010017601447352866",
+            "extra": "mean: 2.8623062863999964 sec\nrounds: 5"
+          },
+          {
+            "name": "tests/test_db_benchmark.py::test_get_collation_result_add",
+            "value": 64.56970340881574,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00017678765684571928",
+            "extra": "mean: 15.487139435481277 msec\nrounds: 62"
           }
         ]
       }
