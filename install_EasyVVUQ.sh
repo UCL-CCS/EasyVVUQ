@@ -18,7 +18,26 @@ print_header() {
     echo -e "==============================================${RESET}\n"
 }
 
-# Step 1: Define the directory for the virtual environment
+# Step 1: Parse arguments and define virtual environment paths
+MINIMAL_INSTALL=false
+for arg in "$@"; do
+    case "$arg" in
+        --minimal)
+            MINIMAL_INSTALL=true
+            ;;
+        -h|--help)
+            echo "Usage: $0 [--minimal]"
+            echo "  --minimal  Install only core runtime dependencies from pyproject.toml"
+            exit 0
+            ;;
+        *)
+            echo -e "${RED}Error:${RESET} Unknown option: $arg"
+            echo "Usage: $0 [--minimal]"
+            exit 1
+            ;;
+    esac
+done
+
 VENV_DIR="./.venv"
 REQUIREMENTS_FILE="requirements.txt"
 TOML_FILE="pyproject.toml"
@@ -50,22 +69,28 @@ pip install --upgrade pip setuptools wheel
 echo -e "${YELLOW}Installing build dependencies...${RESET}"
 pip install build
 
-# Step 5: Install dependencies from requirements.txt
-if [ -f "$REQUIREMENTS_FILE" ]; then
-    print_header "Installing Dependencies from requirements.txt"
-    pip install -r $REQUIREMENTS_FILE
-else
-    echo -e "${RED}Error:${RESET} requirements.txt not found in the EasyVVUQ directory!"
-    exit 1
-fi
-
-# Step 6: Install local easyvvuq
+# Step 5: Install local easyvvuq and its core dependencies from pyproject.toml
 if [ -f "$TOML_FILE" ]; then
     print_header "Installing local easyvvuq (from src) based on $TOML_FILE"
     pip install -e .
 else
     echo -e "${RED}Error:${RESET} $TOML_FILE not found in the EasyVVUQ directory!"
     exit 1
+fi
+
+# Step 6: Optionally install full development dependencies from requirements.txt
+if [ "$MINIMAL_INSTALL" = false ]; then
+    if [ -f "$REQUIREMENTS_FILE" ]; then
+        print_header "Installing Additional Dependencies from requirements.txt"
+        if ! pip install -r "$REQUIREMENTS_FILE"; then
+            echo -e "${YELLOW}Warning:${RESET} Some optional packages in $REQUIREMENTS_FILE failed to install."
+            echo -e "${YELLOW}Continuing with core EasyVVUQ installed from $TOML_FILE.${RESET}"
+        fi
+    else
+        echo -e "${YELLOW}Warning:${RESET} $REQUIREMENTS_FILE not found; skipping optional requirements."
+    fi
+else
+    echo -e "${YELLOW}Skipping $REQUIREMENTS_FILE (--minimal mode).${RESET}"
 fi
 
 # Step 7: Test the EasyVVUQ installation

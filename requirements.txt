@@ -159,7 +159,6 @@ pyarrow==24.0.0
 pyasn1==0.6.5
 pyasn1_modules==0.4.2
 pybind11==3.0.3
-pycairo==1.29.0
 pycares==5.0.1
 pycodestyle==2.14.0
 pycparser==2.23

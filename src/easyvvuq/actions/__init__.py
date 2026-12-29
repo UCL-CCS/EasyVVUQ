@@ -6,12 +6,52 @@ necessary to execute the simulation, cleaning up after, delegating work
 to external execution back-ends such as Dask, etc.
 """
 
-from .execute_local import ExecuteLocal, ExecutePython, CreateRunDirectory, Encode, Decode, local_execute
-from .execute_local import CleanUp, Actions
-from .execute_qcgpj import QCGPJPool, EasyVVUQBasicTemplate, EasyVVUQParallelTemplate
-from .execute_kubernetes import ExecuteKubernetes
-from .execute_slurm import ExecuteSLURM
+from .execute_local import (
+    ExecuteLocal,
+    ExecutePython,
+    CreateRunDirectory,
+    Encode,
+    Decode,
+    local_execute,
+    CleanUp,
+    Actions,
+)
+
+try:
+    from .execute_qcgpj import QCGPJPool, EasyVVUQBasicTemplate, EasyVVUQParallelTemplate
+except ImportError:
+    QCGPJPool = None
+    EasyVVUQBasicTemplate = None
+    EasyVVUQParallelTemplate = None
+
+try:
+    from .execute_kubernetes import ExecuteKubernetes
+except ImportError:
+    ExecuteKubernetes = None
+
+try:
+    from .execute_slurm import ExecuteSLURM
+except ImportError:
+    ExecuteSLURM = None
+
 from .action_statuses import ActionPool
+
+__all__ = [
+    "ExecuteLocal",
+    "ExecutePython",
+    "CreateRunDirectory",
+    "Encode",
+    "Decode",
+    "local_execute",
+    "CleanUp",
+    "Actions",
+    "QCGPJPool",
+    "EasyVVUQBasicTemplate",
+    "EasyVVUQParallelTemplate",
+    "ExecuteKubernetes",
+    "ExecuteSLURM",
+    "ActionPool",
+]
 
 __copyright__ = """
 
