@@ -5,9 +5,13 @@ manually. The user does interact with it to track the progress of execution.
 """
 import concurrent
 from concurrent.futures import ThreadPoolExecutor
-from dask.distributed import Client
 from tqdm import tqdm
 import copy
+
+try:
+    from dask.distributed import Client
+except ImportError:
+    Client = None
 
 from . import QCGPJPool
 
@@ -134,15 +138,16 @@ class ActionPool:
             def tqdm_(x, total=None): return x
         else:
             tqdm_ = tqdm
-        if isinstance(self.pool, Client):
+        is_dask_client = Client is not None and isinstance(self.pool, Client)
+        if is_dask_client:
             self.results = self.pool.gather(self.futures)
-        if self.sequential or isinstance(self.pool, Client):
+        if self.sequential or is_dask_client:
             for result in tqdm_(self.results, total=len(self.results)):
                 result = self._collate_callback(result)
                 self.campaign.campaign_db.store_result(
                     result['run_id'], result, change_status=result['collated'])
         else:
-            if isinstance(self.pool, QCGPJPool):
+            if QCGPJPool is not None and isinstance(self.pool, QCGPJPool):
                 as_completed_fn = self.pool.as_completed
                 self.add_collate_callback(self.pool.convert_results)
             else:
