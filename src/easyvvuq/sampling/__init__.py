@@ -17,7 +17,7 @@ from .qmc import QMCSampler
 from .mcmc import MCMCSampler
 from .sweep import BasicSweep
 from .sampler_of_samplers import MultiSampler
-from .quasirandom import LHCSampler
+from .quasirandom import LHCSampler, HaltonSampler
 from .empty import EmptySampler
 from .replica_sampler import ReplicaSampler
 from .mc_sampler import MCSampler

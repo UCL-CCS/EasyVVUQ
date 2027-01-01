@@ -519,6 +519,8 @@ class Campaign:
                    f"is an infinite generator, therefore a finite number of "
                    f"draws (n > 0) must be specified.")
             raise RuntimeError(msg)
+        if num_samples > 0 and hasattr(self._active_sampler, '_prepare_batch'):
+            self._active_sampler._prepare_batch(num_samples)
         num_added = 0
         new_runs = []
         for new_run in self._active_sampler:
