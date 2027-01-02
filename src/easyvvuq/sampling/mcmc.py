@@ -45,6 +45,7 @@ class MCMCSampler(BaseSamplingElement, sampler_name='mcmc_sampler'):
             self.x[chain]['chain_id'] = chain
         self.f_x = [None] * n_chains
         self.stop = False
+        self.log_likelihood = likelihood
         self.likelihood = lambda x: np.exp(likelihood(x))
         self.n_replicas = None
         self.estimator = estimator
@@ -79,14 +80,21 @@ class MCMCSampler(BaseSamplingElement, sampler_name='mcmc_sampler'):
                 if self.current_chain == 0:
                     self.stop = True
         y = {}
-        y_ = self.q(self.x[self.current_chain]).sample()
+        y_ = np.asarray(self.q(self.x[self.current_chain]).sample()).reshape(-1)
         for i, key in enumerate(self.inputs):
-            y[key] = y_[i][0]
+            y[key] = float(y_[i])
         y['chain_id'] = self.current_chain
         self.current_chain = (self.current_chain + 1) % self.n_chains
         if self.current_chain == 0:
             self.stop = True
         return y
+
+    def _eval_log_likelihood(self, qoi_values):
+        return float(np.asarray(self.log_likelihood(qoi_values)).reshape(-1)[0])
+
+    def _eval_proposal_pdf(self, q_dist, point):
+        vals = [point[key] for key in self.inputs]
+        return float(np.asarray(q_dist.pdf(vals)).reshape(-1)[0])
 
     def update(self, result, invalid):
         """Performs the MCMC sampling procedure on the campaign.
@@ -119,18 +127,32 @@ class MCMCSampler(BaseSamplingElement, sampler_name='mcmc_sampler'):
             chain_id = int(row['chain_id'].values[0])
             y = dict([(key, row[key][0]) for key in self.inputs])
             if self.f_x[chain_id] is None:
-                self.f_x[chain_id] = self.likelihood(row[self.qoi].values)
+                self.f_x[chain_id] = self._eval_log_likelihood(row[self.qoi].values)
             else:
-                f_y = self.likelihood(row[self.qoi].values)
-                q_xy = self.q(y).pdf([self.x[chain_id][key] for key in self.inputs])
-                q_yx = self.q(self.x[chain_id]).pdf([y[key] for key in self.inputs])
-                if self.f_x[chain_id] == 0.0:
-                    r = 1.0
+                log_f_y = self._eval_log_likelihood(row[self.qoi].values)
+                q_xy = self._eval_proposal_pdf(self.q(y), self.x[chain_id])
+                q_yx = self._eval_proposal_pdf(self.q(self.x[chain_id]), y)
+                log_f_x = self.f_x[chain_id]
+                if (
+                    np.isnan(log_f_y)
+                    or log_f_y == -np.inf
+                    or np.isnan(q_xy)
+                    or np.isnan(q_yx)
+                    or q_xy <= 0.0
+                ):
+                    accept = False
+                elif np.isnan(log_f_x) or log_f_x == -np.inf or q_yx <= 0.0:
+                    accept = True
                 else:
-                    r = min(1.0, (f_y / self.f_x[chain_id]) * (q_xy / q_yx))
-                if np.random.random() < r:
+                    log_r = (log_f_y - log_f_x) + np.log(q_xy) - np.log(q_yx)
+                    if np.isnan(log_r):
+                        accept = False
+                    else:
+                        u = np.random.random()
+                        accept = (log_r >= 0.0) or (u == 0.0) or (np.log(u) < log_r)
+                if accept:
                     self.x[chain_id] = dict(y)
-                    self.f_x[chain_id] = f_y
+                    self.f_x[chain_id] = log_f_y
                 else:
                     ignored_chains.append(chain_id)
         for row in invalid_grouped.iterrows():

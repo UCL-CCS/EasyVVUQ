@@ -689,7 +689,7 @@ class Campaign:
             used to produce them.
         """
         if last_iteration:
-            iteration = self._active_sampler.iteration - 1
+            iteration = self._active_sampler.iteration
         else:
             iteration = -1
         return self.campaign_db.get_results(
@@ -714,7 +714,7 @@ class Campaign:
             These still have to be accounted for in some way by some methods (e.g. MCMC).
         """
         if last_iteration:
-            iteration = self._active_sampler.iteration - 1
+            iteration = self._active_sampler.iteration
         else:
             iteration = -1
         return self.campaign_db.get_results(
