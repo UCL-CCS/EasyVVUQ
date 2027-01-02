@@ -317,58 +317,19 @@ class PCEAnalysis(BaseAnalysisElement):
             if dim < 1:
                 return 0
             elif dim == 1:
-                Vars = [cp.variable(dim).names[0]]
+                var_polys = [cp.variable(1)]
             else:
-                Vars = [v.names[0] for v in cp.variable(dim)]
+                var_polys = list(cp.variable(dim))
 
-            T = len(Y_hat)
-
-            assert(len(Vars) == len(self.sampler.vary.vary_dict))
-
-            # derivative of the PCE expansion
-            # {dYhat_dx1: [t0, t1, ...],
-            #  dYhat_dx2: [t0, t1, ...],
-            #  ...,
-            #  dYhat_dxN: [t0, t1, ...] }
-            dY_hat = {v:[cp.polynomial(0) for t in range(T)] for v in self.sampler.vary.vary_dict}
-
-            for t in range(T):
-
-                for n1, n2 in zip(Y_hat[t].names, Vars):
-                    assert(n1 == n2)
-
-                for d_var_idx, (d_var, d_var_app) in enumerate(zip(Vars, self.sampler.vary.vary_dict)):
-
-                    if verbose:
-                        print(f'Computing derivative d(Y_hat)/d({d_var})')
-                        print('='*40)
-
-                    # Some variables are missing in the expression,
-                    # then they must be constant terms only i.e. sum(exp==0)
-                    if Y_hat[t].exponents.shape[1] < dim:
-                        #exponents.shape: (n_summands, n_variables)
-                        assert(sum(sum(np.array(Y_hat[t].exponents))) == 0)
-                        continue
-
-                    # Consider only polynomial components var^exp where exp > 0 (since the derivative decreases exp by -1)
-                    components_mask = np.array(Y_hat[t].exponents[:,d_var_idx] > 0)
-                    dY_hat_dvar_exp = Y_hat[t].exponents[components_mask]
-                    dY_hat_dvar_coeff = np.array(Y_hat[t].coefficients)[components_mask]
-
-                    # Iterate over all polynomial components (summands)
-                    for i, (coeff, exp) in enumerate(zip(dY_hat_dvar_coeff, dY_hat_dvar_exp)):
-                        assert(exp[d_var_idx] > 0)
-
-                        # derivative = coeff*exp * var^(exp-1)
-                        dY_hat_dvar_coeff[i] = coeff * exp[d_var_idx]
-                        dY_hat_dvar_exp[i][d_var_idx] = exp[d_var_idx] - 1
-
-                    dY_hat[d_var_app][t] = numpoly.construct.polynomial_from_attributes(
-                                exponents=dY_hat_dvar_exp,
-                                coefficients=dY_hat_dvar_coeff,
-                                names=Y_hat[t].names,
-                                retain_coefficients=True,
-                                retain_names=True)
+            dY_hat = {}
+            for idx, (d_var, d_var_app) in enumerate(zip(var_polys, self.sampler.vary.vary_dict)):
+                if verbose:
+                    print(f'Computing derivative d(Y_hat)/d({d_var})')
+                    print('=' * 40)
+                if f"q{idx}" in Y_hat.names:
+                    dY_hat[d_var_app] = numpoly.derivative(Y_hat, d_var)
+                else:
+                    dY_hat[d_var_app] = cp.polynomial(np.zeros(Y_hat.shape))
 
             return dY_hat
 
@@ -498,26 +459,39 @@ class PCEAnalysis(BaseAnalysisElement):
                 dY_hat = build_surrogate_der(fit, verbose=False)
                 derivatives_first_dict = {}
                 Ndimensions = len(self.sampler.vary.vary_dict)
-                for i, param_name in enumerate(self.sampler.vary.vary_dict):
-                    if self.sampler.nominal_value:
-                        # Evaluate dY_hat['param'] at the nominal value of the parameters
-                        values = self.sampler.nominal_value
-                        logging.info(f"Using nominal value of the parameters to evaluate the derivative ")
-                        derivatives_first_dict[param_name] = cp.polynomial(dY_hat[param_name])(*[v for v in values.values()])
-                    elif all([type(v) == type(cp.Normal()) for v in self.sampler.vary.vary_dict.values()]):
-                        # Evaluate dY_hat['param'] at the mean of the parameters
-                        logging.info(f"Using mean value of the parameters to evaluate the derivative ")
-                        derivatives_first_dict[param_name] = cp.polynomial(dY_hat[param_name])(*[v.get_mom_parameters()["shift"][0] for v in self.sampler.vary.vary_dict.values()])
-                    elif all([type(v) == type(cp.Uniform()) for v in self.sampler.vary.vary_dict.values()]):
-                        logging.info(f"Using mean value of the parameters to evaluate the derivative ")
-                        # Evaluate dY_hat['param'] at the mean of the parameters
-                        derivatives_first_dict[param_name] = cp.polynomial(dY_hat[param_name])(*[(v.lower + v.upper)/2.0 for v in self.sampler.vary.vary_dict.values()])
+                if self.sampler.nominal_value is not None:
+                    # Evaluate dY_hat['param'] at the nominal value of the parameters
+                    values = self.sampler.nominal_value
+                    logging.info("Using nominal value of the parameters to evaluate the derivative")
+                    if isinstance(values, dict):
+                        eval_point = [values[p] for p in self.sampler.vary.vary_dict]
                     else:
-                        # Evaluate dY_hat['param'] at the zero vector
-                        logging.info(f"Using zero vector to evaluate the derivative ")
-                        derivatives_first_dict[param_name] = cp.polynomial(dY_hat[param_name])(*np.zeros(Ndimensions))
+                        eval_point = list(values)
+                elif all(isinstance(v, cp.Normal) for v in self.sampler.vary.vary_dict.values()):
+                    # Evaluate dY_hat['param'] at the mean of the parameters
+                    logging.info("Using mean value of the parameters to evaluate the derivative")
+                    eval_point = [
+                        float(v.get_mom_parameters()["shift"][0])
+                        for v in self.sampler.vary.vary_dict.values()
+                    ]
+                elif all(isinstance(v, cp.Uniform) for v in self.sampler.vary.vary_dict.values()):
+                    logging.info("Using mean value of the parameters to evaluate the derivative")
+                    # Evaluate dY_hat['param'] at the mean of the parameters
+                    eval_point = [
+                        float((v.lower[0] + v.upper[0]) / 2.0)
+                        for v in self.sampler.vary.vary_dict.values()
+                    ]
+                else:
+                    # Evaluate dY_hat['param'] at the zero vector
+                    logging.info("Using zero vector to evaluate the derivative")
+                    eval_point = list(np.zeros(Ndimensions))
 
-                    results['derivatives_first'][k] = derivatives_first_dict
+                for param_name in self.sampler.vary.vary_dict:
+                    derivatives_first_dict[param_name] = np.atleast_1d(
+                        dY_hat[param_name](*eval_point)
+                    )
+
+                results['derivatives_first'][k] = derivatives_first_dict
 
             except Exception:
                 traceback.print_exc()
