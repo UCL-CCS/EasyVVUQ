@@ -3,6 +3,9 @@ Some tutorials
 
 A good starting point is :ref:`tutorials/basic_tutorial:easyvvuq - basic concepts`, followed by some information on encoders and decoders :ref:`tutorials/encoder_decoder_tutorial:how to set-up your simulation code for use with easyvvuq: encoders and decoders`.
 
+For a conceptual introduction to global sensitivity analysis and a small
+reproducible example, see :ref:`sensitivity-analysis-intro`.
+
 Examples based on the Ishigami function
 ---------------------------------------------
 

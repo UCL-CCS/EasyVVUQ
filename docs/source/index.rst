@@ -10,6 +10,7 @@
 
    installation.rst
    concepts.rst
+   sensitivity_analysis.rst
    dataset_import.rst
    api.rst
    tutorials.rst
